@@ -26,61 +26,67 @@ const ELENCO = 'https://abbiamounproblema.it/domande.json';
 const VERSIONE = process.env.FACEBOOK_VERSIONE ?? 'v26.0';
 const invia = process.argv.includes('--invia');
 
-if (invia && !(process.env.FACEBOOK_PAGINA && process.env.FACEBOOK_TOKEN)) {
-	console.log('FACEBOOK_PAGINA o FACEBOOK_TOKEN non impostati: nessuna domanda pubblicata.');
-	process.exit(0);
+async function main() {
+	if (invia && !(process.env.FACEBOOK_PAGINA && process.env.FACEBOOK_TOKEN)) {
+		console.log('FACEBOOK_PAGINA o FACEBOOK_TOKEN non impostati: nessuna domanda pubblicata.');
+		return;
+	}
+
+	const registro = existsSync(REGISTRO)
+		? JSON.parse(await readFile(REGISTRO, 'utf8'))
+		: { pubblicate: [] };
+	const uscite = new Set(registro.pubblicate.map((p) => p.id));
+
+	const risposta = await fetch(ELENCO);
+	if (!risposta.ok) {
+		console.error(`Non riesco a leggere ${ELENCO}: risposta ${risposta.status}.`);
+		process.exitCode = 1;
+		return;
+	}
+	const { domande } = await risposta.json();
+	const prossima = domande.find((d) => !uscite.has(d.id));
+
+	if (!prossima) {
+		console.log(`Tutte le ${domande.length} domande sono già uscite: nessun post.`);
+		return;
+	}
+
+	if (!invia) {
+		console.log('─'.repeat(70));
+		console.log(`PROSSIMA DOMANDA — ${prossima.id}`);
+		console.log(`Immagine: ${prossima.immagine}`);
+		console.log('─'.repeat(70));
+		console.log(prossima.testo);
+		console.log('─'.repeat(70));
+		console.log(`Già uscite: ${uscite.size} di ${domande.length}. Aggiungi --invia per pubblicare.`);
+		return;
+	}
+
+	// Foto con didascalia: l'endpoint /photos vuole il testo in «caption»
+	// («message» è deprecato) e l'indirizzo pubblico dell'immagine in «url».
+	const invio = await fetch(`https://graph.facebook.com/${VERSIONE}/${process.env.FACEBOOK_PAGINA}/photos`, {
+		method: 'POST',
+		headers: { 'content-type': 'application/json' },
+		body: JSON.stringify({
+			url: prossima.immagine,
+			caption: prossima.testo,
+			access_token: process.env.FACEBOOK_TOKEN,
+		}),
+	});
+	const esito = await invio.json().catch(() => ({}));
+	if (!invio.ok) {
+		console.error(`Facebook ha risposto ${invio.status}: ${esito?.error?.message ?? 'errore senza messaggio'}`);
+		process.exitCode = 1;
+		return;
+	}
+
+	registro.pubblicate.push({
+		id: prossima.id,
+		data: new Date().toISOString().slice(0, 10),
+		post: esito.post_id ?? esito.id,
+	});
+	await writeFile(REGISTRO, JSON.stringify(registro, null, '\t') + '\n', 'utf8');
+	console.log(`Pubblicata: ${prossima.id} (post ${esito.post_id ?? esito.id}). Uscite: ${uscite.size + 1} di ${domande.length}.`);
 }
 
-const registro = existsSync(REGISTRO)
-	? JSON.parse(await readFile(REGISTRO, 'utf8'))
-	: { pubblicate: [] };
-const uscite = new Set(registro.pubblicate.map((p) => p.id));
-
-const risposta = await fetch(ELENCO);
-if (!risposta.ok) {
-	console.error(`Non riesco a leggere ${ELENCO}: risposta ${risposta.status}.`);
-	process.exit(1);
-}
-const { domande } = await risposta.json();
-const prossima = domande.find((d) => !uscite.has(d.id));
-
-if (!prossima) {
-	console.log(`Tutte le ${domande.length} domande sono già uscite: nessun post.`);
-	process.exit(0);
-}
-
-if (!invia) {
-	console.log('─'.repeat(70));
-	console.log(`PROSSIMA DOMANDA — ${prossima.id}`);
-	console.log(`Immagine: ${prossima.immagine}`);
-	console.log('─'.repeat(70));
-	console.log(prossima.testo);
-	console.log('─'.repeat(70));
-	console.log(`Già uscite: ${uscite.size} di ${domande.length}. Aggiungi --invia per pubblicare.`);
-	process.exit(0);
-}
-
-// Foto con didascalia: l'endpoint /photos vuole il testo in «caption»
-// («message» è deprecato) e l'indirizzo pubblico dell'immagine in «url».
-const invio = await fetch(`https://graph.facebook.com/${VERSIONE}/${process.env.FACEBOOK_PAGINA}/photos`, {
-	method: 'POST',
-	headers: { 'content-type': 'application/json' },
-	body: JSON.stringify({
-		url: prossima.immagine,
-		caption: prossima.testo,
-		access_token: process.env.FACEBOOK_TOKEN,
-	}),
-});
-const esito = await invio.json().catch(() => ({}));
-if (!invio.ok) {
-	console.error(`Facebook ha risposto ${invio.status}: ${esito?.error?.message ?? 'errore senza messaggio'}`);
-	process.exit(1);
-}
-
-registro.pubblicate.push({
-	id: prossima.id,
-	data: new Date().toISOString().slice(0, 10),
-	post: esito.post_id ?? esito.id,
-});
-await writeFile(REGISTRO, JSON.stringify(registro, null, '\t') + '\n', 'utf8');
-console.log(`Pubblicata: ${prossima.id} (post ${esito.post_id ?? esito.id}). Uscite: ${uscite.size + 1} di ${domande.length}.`);
+await main();
