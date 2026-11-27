@@ -1,7 +1,9 @@
 name: Pubblica su Facebook
 
 # Quando un articolo passa da bozza a pubblicato, manda il post sulla pagina
-# Facebook con il testo per intero e il link in fondo.
+# Facebook: il testo breve del campo «social» e il link all'articolo, che
+# Facebook mostra come anteprima con titolo e immagine. Lo script aspetta
+# che la pagina sia online prima di pubblicare.
 #
 # Finche i segreti FACEBOOK_PAGINA e FACEBOOK_TOKEN non esistono, lo script
 # lo dice e si ferma senza errore. Il controllo sta li e non qui: tenere il

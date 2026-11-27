@@ -15,6 +15,7 @@
     "immagine-profilo": "node scripts/immagine-profilo.mjs",
     "favicon": "node scripts/favicon.mjs",
     "immagini-domande": "node scripts/immagini-domande.mjs",
+    "immagini-articoli": "node scripts/immagini-articoli.mjs",
     "facebook": "node scripts/pubblica-su-facebook.mjs",
     "controlla": "astro check",
     "astro": "astro"

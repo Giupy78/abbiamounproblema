@@ -18,7 +18,7 @@ on:
         description: "Nome dell'articolo (la parte finale dell'indirizzo)"
         required: true
       messaggio:
-        description: 'Testo del post (il link all articolo viene aggiunto in fondo)'
+        description: 'Testo del post (il link all articolo diventa l anteprima con immagine)'
         required: true
 
 jobs:

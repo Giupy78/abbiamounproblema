@@ -1,18 +1,23 @@
 /**
- * Pubblica su Facebook un articolo appena uscito, con il testo per intero.
+ * Pubblica su Facebook un articolo appena uscito: un testo breve e il link,
+ * che Facebook mostra come anteprima con titolo e immagine dell'articolo.
+ *
+ * Il testo è il campo «social» dell'articolo, scritto apposta per i social
+ * (massimo 600 caratteri). Se manca, il post usa titolo e descrizione.
+ * Fino a novembre 2026 il post conteneva l'articolo per intero: muri di
+ * testo che su Facebook nessuno apriva, senza immagine.
  *
  * Due modi di usarlo:
  *
- *   npm run facebook -- --slug=nome-articolo          mostra il testo, non invia
+ *   npm run facebook -- --slug=nome-articolo          mostra il post, non invia
  *   npm run facebook -- --slug=nome-articolo --invia  pubblica davvero
  *
  * Senza --invia non parte niente: stampa solo quello che manderebbe. È la
  * modalità giusta per guardare come viene prima di mandarlo a qualcuno.
  *
- * Per un aggiornamento non serve ripubblicare l'articolo intero: con
- * --messaggio il post è il testo della variabile FACEBOOK_MESSAGGIO, con il
- * link all'articolo in fondo. Lo usa il workflow manuale
- * .github/workflows/facebook-manuale.yml:
+ * Per un aggiornamento si può scrivere un testo apposta: con --messaggio il
+ * post è il testo della variabile FACEBOOK_MESSAGGIO, sempre con il link
+ * all'articolo. Lo usa il workflow manuale .github/workflows/facebook-manuale.yml:
  *
  *   FACEBOOK_MESSAGGIO="..." node scripts/pubblica-su-facebook.mjs --slug=nome-articolo --messaggio --invia
  *
@@ -45,114 +50,6 @@ const conMessaggio = argomenti.includes('--messaggio');
 const commit = argomenti.filter((a) => !a.startsWith('--'));
 
 /* ------------------------------------------------------------------ *
- * Da markdown a testo leggibile
- * ------------------------------------------------------------------ */
-
-/**
- * Su Facebook non esistono grassetto, titoli né tabelle: tutto arriva come
- * testo semplice. Convertire senza pensarci produce righe piene di asterischi
- * e tabelle che diventano un muro di barre verticali, quindi ogni elemento
- * va tradotto in qualcosa che regga da solo.
- */
-function inTestoSemplice(markdown) {
-	const righe = markdown.split('\n');
-	const fuori = [];
-	let dentroTabella = false;
-
-	for (const riga of righe) {
-		const pulita = riga.trimEnd();
-
-		// Riga separatrice di una tabella: |---|---|
-		if (/^\s*\|[\s|:-]+\|\s*$/.test(pulita)) {
-			dentroTabella = true;
-			continue;
-		}
-
-		// Riga di tabella: due colonne diventano "voce: valore", di più si
-		// uniscono con un separatore che a schermo si legge.
-		if (/^\s*\|.*\|\s*$/.test(pulita)) {
-			const celle = pulita
-				.trim()
-				.slice(1, -1)
-				.split('|')
-				.map((c) => ripulisciInLinea(c.trim()));
-			fuori.push(celle.length === 2 ? `${celle[0]}: ${celle[1]}` : celle.join(' · '));
-			continue;
-		}
-		dentroTabella = false;
-
-		// Riga orizzontale
-		if (/^\s*---+\s*$/.test(pulita)) {
-			fuori.push('');
-			continue;
-		}
-
-		// Citazione
-		if (/^\s*>\s?/.test(pulita)) {
-			const testo = ripulisciInLinea(pulita.replace(/^\s*>\s?/, ''));
-			fuori.push(testo ? `«${testo}»` : '');
-			continue;
-		}
-
-		// Titoli: restano come riga a sé, senza i cancelletti
-		if (/^\s*#{1,6}\s+/.test(pulita)) {
-			fuori.push('');
-			fuori.push(ripulisciInLinea(pulita.replace(/^\s*#{1,6}\s+/, '')));
-			continue;
-		}
-
-		// Elenchi puntati e numerati
-		const punto = pulita.match(/^\s*[-*]\s+(.*)$/);
-		if (punto) {
-			fuori.push(`• ${ripulisciInLinea(punto[1])}`);
-			continue;
-		}
-		const numero = pulita.match(/^\s*(\d+)[.)]\s+(.*)$/);
-		if (numero) {
-			fuori.push(`${numero[1]}. ${ripulisciInLinea(numero[2])}`);
-			continue;
-		}
-
-		fuori.push(ripulisciInLinea(pulita));
-	}
-
-	return fuori
-		.join('\n')
-		.replace(/\n{3,}/g, '\n\n')
-		.trim();
-}
-
-/**
- * Grassetti, corsivi e link dentro una riga.
- *
- * Sui link serve una distinzione, altrimenti il testo perde senso. I
- * rimandi interni ad altre pagine del sito diventano testo semplice: chi
- * legge il post arriva comunque al sito dal link in fondo. I link esterni
- * invece portano una fonte, e una frase come «lo dice il giudizio di
- * parificazione» senza indicare dove diventa un'affermazione qualsiasi:
- * per quelli resta il nome del sito fra parentesi, che dice da dove viene
- * il dato senza riempire il post di indirizzi lunghissimi.
- */
-function ripulisciInLinea(testo) {
-	return testo
-		.replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-		.replace(/\[([^\]]+)\]\(([^)]*)\)/g, (_, etichetta, indirizzo) => {
-			if (!/^https?:\/\//.test(indirizzo)) return etichetta;
-			try {
-				const dominio = new URL(indirizzo).hostname.replace(/^www\./, '');
-				if (dominio.endsWith('abbiamounproblema.it')) return etichetta;
-				return `${etichetta} (${dominio})`;
-			} catch {
-				return etichetta;
-			}
-		})
-		.replace(/\*\*([^*]+)\*\*/g, '$1')
-		.replace(/(^|[^*])\*([^*]+)\*/g, '$1$2')
-		.replace(/`([^`]+)`/g, '$1')
-		.replace(/\s+$/, '');
-}
-
-/* ------------------------------------------------------------------ *
  * Lettura degli articoli
  * ------------------------------------------------------------------ */
 
@@ -160,33 +57,42 @@ function leggiArticolo(slug) {
 	const nome = readdirSync(cartella).find((f) => f.replace(/\.mdx?$/, '') === slug);
 	if (!nome) return null;
 
-	const contenuto = readFileSync(`${cartella}/${nome}`, 'utf8');
+	const contenuto = readFileSync(`${cartella}/${nome}`, 'utf8').replace(/\r\n/g, '\n');
 	const fine = contenuto.indexOf('\n---', 4);
 	if (!contenuto.startsWith('---') || fine === -1) return null;
 
 	const intestazione = contenuto.slice(4, fine);
-	const corpo = contenuto.slice(fine + 4);
 
 	const campo = (nome) => {
 		const trovato = intestazione.match(new RegExp(`^${nome}:\\s*(.*)$`, 'm'));
 		return trovato ? trovato[1].trim().replace(/^["']|["']$/g, '') : '';
 	};
 
+	// «social: |» seguito da righe rientrate: il blocco finisce alla prima
+	// riga che torna a inizio riga, cioè al campo successivo.
+	const blocco = intestazione.match(/^social:\s*\|[-+]?\s*\n((?:[ \t]+.*\n?|[ \t]*\n)*)/m);
+	const social = blocco
+		? blocco[1]
+				.split('\n')
+				.map((r) => r.replace(/^ {2}/, ''))
+				.join('\n')
+				.trim()
+		: campo('social');
+
 	return {
 		slug,
 		titolo: campo('titolo'),
+		descrizione: campo('descrizione'),
+		social,
 		bozza: campo('bozza') === 'true',
-		corpo,
 	};
 }
 
-/** Il post: titolo, articolo per intero, link in fondo. */
+/** Il post: il testo e il link, di cui Facebook mostra l'anteprima. */
 function componiPost(articolo) {
-	const url = `${SITO}/${articolo.slug}`;
-	if (conMessaggio) {
-		return `${process.env.FACEBOOK_MESSAGGIO.trim()}\n\nL'articolo con tutte le fonti e i link: ${url}`;
-	}
-	return `${articolo.titolo}\n\n${inTestoSemplice(articolo.corpo)}\n\nL'articolo con tutte le fonti e i link: ${url}`;
+	const link = `${SITO}/${articolo.slug}`;
+	if (conMessaggio) return { messaggio: process.env.FACEBOOK_MESSAGGIO.trim(), link };
+	return { messaggio: articolo.social || `${articolo.titolo}\n\n${articolo.descrizione}`, link };
 }
 
 /* ------------------------------------------------------------------ *
@@ -260,14 +166,28 @@ function credenzialiPresenti() {
 	return Boolean(process.env.FACEBOOK_PAGINA && process.env.FACEBOOK_TOKEN);
 }
 
-async function mandaAFacebook(messaggio) {
+/**
+ * Aspetta che l'articolo sia online. Il workflow parte appena l'articolo è
+ * salvato, mentre il sito si sta ancora ricompilando: se Facebook leggesse
+ * la pagina in quel momento, l'anteprima resterebbe vuota o sbagliata.
+ */
+async function attendiPagina(link) {
+	for (let tentativo = 0; tentativo < 40; tentativo++) {
+		const risposta = await fetch(link, { method: 'HEAD' }).catch(() => null);
+		if (risposta?.ok) return;
+		await new Promise((fatto) => setTimeout(fatto, 15000));
+	}
+	throw new Error(`dopo dieci minuti ${link} non risponde ancora`);
+}
+
+async function mandaAFacebook(messaggio, link) {
 	const pagina = process.env.FACEBOOK_PAGINA;
 	const token = process.env.FACEBOOK_TOKEN;
 
 	const risposta = await fetch(`https://graph.facebook.com/${VERSIONE}/${pagina}/feed`, {
 		method: 'POST',
 		headers: { 'content-type': 'application/json' },
-		body: JSON.stringify({ message: messaggio, access_token: token }),
+		body: JSON.stringify({ message: messaggio, link, access_token: token }),
 	});
 
 	const esito = await risposta.json().catch(() => ({}));
@@ -302,20 +222,22 @@ if (articoli.length === 0) {
 }
 
 for (const articolo of articoli) {
-	const messaggio = componiPost(articolo);
+	const { messaggio, link } = componiPost(articolo);
 
 	if (!invia) {
 		console.log('─'.repeat(70));
 		console.log(`ANTEPRIMA — ${articolo.slug} (${messaggio.length} caratteri)`);
 		console.log('─'.repeat(70));
 		console.log(messaggio);
+		console.log(`\n[anteprima del link: ${link}]`);
 		console.log('─'.repeat(70));
 		console.log('Non ho inviato niente. Aggiungi --invia per pubblicare davvero.\n');
 		continue;
 	}
 
 	try {
-		const id = await mandaAFacebook(messaggio);
+		await attendiPagina(link);
+		const id = await mandaAFacebook(messaggio, link);
 		console.log(`Pubblicato: ${articolo.slug} (post ${id})`);
 	} catch (errore) {
 		console.error(`Non pubblicato: ${articolo.slug} — ${errore.message}`);

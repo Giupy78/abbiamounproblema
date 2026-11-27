@@ -7,6 +7,7 @@
  * Il prezzo da pagare è che i nomi delle pagine fisse sono riservati:
  * l'elenco è in src/config.ts, alla voce SLUG_RISERVATI.
  */
+import { existsSync } from 'node:fs';
 import { render } from 'astro:content';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
@@ -38,6 +39,12 @@ const { Content } = await render(articolo);
 
 const minuti = minutiLettura(articolo.body ?? '');
 
+// L'immagine per le anteprime dei link (Facebook, WhatsApp...), creata da
+// scripts/immagini-articoli.mjs. Se non c'è, resta quella generica del sito.
+const immagineSocial = existsSync(`public/social/articoli/${articolo.id}.jpg`)
+	? `/social/articoli/${articolo.id}.jpg`
+	: undefined;
+
 // Altri pezzi dello stesso tema: tengono il lettore sul sito e creano i
 // collegamenti interni che aiutano Google a capire come è organizzato il sito.
 const correlati = tutti
@@ -57,6 +64,7 @@ const correlati = tutti
 	dataAggiornamento={dati.dataAggiornamento}
 	categoria={dati.categoria}
 	tag={[...dati.tag]}
+	immagine={immagineSocial}
 >
 	<div class="contenitore">
 		<article class="articolo">
