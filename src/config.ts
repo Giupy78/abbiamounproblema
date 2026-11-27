@@ -26,14 +26,14 @@ export const SITO = {
 	 * di un sito di attualità. Non lasciare questi campi generici.
 	 */
 	autore: {
-		nome: 'La redazione',
+		nome: 'Giuseppe S.',
 
 		/**
 		 * Come dichiarare la firma ai motori di ricerca.
-		 * 'Organization' per una firma redazionale, 'Person' se un giorno
-		 * deciderai di firmare con nome e cognome.
+		 * 'Organization' per una firma redazionale, 'Person' per una firma
+		 * personale, come questa.
 		 */
-		tipo: 'Organization',
+		tipo: 'Person',
 
 		ruolo: 'Analisi e proposte, un problema alla volta',
 
