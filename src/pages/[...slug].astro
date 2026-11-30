@@ -124,7 +124,13 @@ const correlati = tutti
 							loading="eager"
 							style="border-radius: 6px; width: 100%; height: auto"
 						/>
-						{dati.immagineAlt && <figcaption class="meta-riga">{dati.immagineAlt}</figcaption>}
+						{(dati.immagineAlt || dati.immagineGenerata) && (
+							<figcaption class="meta-riga">
+								{dati.immagineAlt}
+								{dati.immagineAlt && dati.immagineGenerata && ' — '}
+								{dati.immagineGenerata && "Immagine generata con l'intelligenza artificiale: non ritrae un fatto reale."}
+							</figcaption>
+						)}
 					</figure>
 				)
 			}

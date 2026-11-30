@@ -78,6 +78,13 @@ const articoli = defineCollection({
 			/** Descrizione dell'immagine per chi non la può vedere. Obbligatoria se c'è l'immagine. */
 			immagineAlt: z.string().optional(),
 
+			/**
+			 * True se la copertina è generata con l'intelligenza artificiale:
+			 * sotto l'immagine compare la dicitura, perché su un sito di
+			 * attualità non deve mai sembrare la foto vera di un fatto.
+			 */
+			immagineGenerata: z.boolean().default(false),
+
 			/** Se true l'articolo è visibile solo in locale, non viene pubblicato. */
 			bozza: z.boolean().default(false),
 

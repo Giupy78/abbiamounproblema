@@ -288,6 +288,13 @@ collections:
         widget: string
         required: false
 
+      - name: immagineGenerata
+        label: 'Immagine generata con l intelligenza artificiale'
+        hint: 'Accendilo se l immagine viene da Gemini o da un altra AI: sotto la foto comparira la dicitura.'
+        widget: boolean
+        default: false
+        required: false
+
       - name: bozza
         label: 'Bozza — tienilo acceso finche non e pronto'
         hint: >-
