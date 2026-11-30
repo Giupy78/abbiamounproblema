@@ -47,9 +47,18 @@ const immagineSocial = existsSync(`public/social/articoli/${articolo.id}.jpg`)
 
 // Altri pezzi dello stesso tema: tengono il lettore sul sito e creano i
 // collegamenti interni che aiutano Google a capire come è organizzato il sito.
+// Prima quelli che condividono più tag, poi la stessa categoria; a parità
+// vince il più recente (l'elenco arriva già ordinato per data).
+const tagArticolo = new Set(dati.tag ?? []);
+const vicinanza = (a: any) =>
+	(a.data.tag ?? []).filter((t: string) => tagArticolo.has(t)).length * 2 +
+	(a.data.categoria === dati.categoria ? 1 : 0);
 const correlati = tutti
-	.filter((a: any) => a.id !== articolo.id && a.data.categoria === dati.categoria)
-	.slice(0, 3);
+	.filter((a: any) => a.id !== articolo.id && vicinanza(a) > 0)
+	.map((a: any, i: number) => ({ a, punti: vicinanza(a), i }))
+	.sort((x: any, y: any) => y.punti - x.punti || x.i - y.i)
+	.slice(0, 3)
+	.map((x: any) => x.a);
 ---
 
 {/*
@@ -140,7 +149,7 @@ const correlati = tutti
 			{
 				correlati.length > 0 && (
 					<section style="margin-top: 3.5rem">
-						<h2 class="anno-archivio">Altro su {dati.categoria}</h2>
+						<h2 class="anno-archivio">Da leggere anche</h2>
 						<ul class="elenco-compatto">
 							{correlati.map((a: any) => (
 								<li>
