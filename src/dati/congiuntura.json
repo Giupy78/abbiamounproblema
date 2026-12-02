@@ -28,17 +28,17 @@
 		}
 	},
 	"lavoro": {
-		"periodo": "settembre 2026",
+		"periodo": "ottobre 2026",
 		"occupazione": 63.0,
-		"disoccupazione": 6.3,
-		"giovanile": 19.9,
-		"inattivita": 32.7,
-		"occupati": "24 milioni 328mila",
+		"disoccupazione": 6.5,
+		"giovanile": 21.8,
+		"inattivita": 32.5,
+		"occupati": "24 milioni 314mila",
 		"fonte": {
-			"titolo": "Occupati e disoccupati (dati provvisori)- Settembre 2026",
-			"data": "2026-10-29",
-			"url": "https://www.istat.it/comunicato-stampa/occupati-e-disoccupati-dati-provvisori-settembre-2026/",
-			"pdf": "https://www.istat.it/wp-content/uploads/2026/10/CS_Occupati-e-disoccupati_SETTEMBRE_2026.pdf"
+			"titolo": "Occupati e disoccupati (dati provvisori)- Ottobre 2026",
+			"data": "2026-12-02",
+			"url": "https://www.istat.it/comunicato-stampa/occupati-e-disoccupati-dati-provvisori-ottobre-2026/",
+			"pdf": "https://www.istat.it/wp-content/uploads/2026/12/CS_Occupati-e-disoccupati_OTTOBRE_2026.pdf"
 		}
 	},
 	"retribuzioni": {
