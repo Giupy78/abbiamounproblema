@@ -25,3 +25,6 @@ pnpm-debug.log*
 
 # File temporanei di Python (scripts/congiuntura.py)
 __pycache__/
+
+# Note di lavoro e bozze notturne
+da-scrivere/
