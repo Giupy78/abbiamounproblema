@@ -132,20 +132,24 @@ def inflazione(oggi):
 			# L'ISTAT usa due frasi, e non sempre la stessa per lo stesso tipo di
 			# comunicato: il definitivo di ottobre 2026 ha usato quella dei
 			# provvisori. Si provano tutte e due, su ogni comunicato.
-			m = (cerca(t, rf'variazione pari a {NUM}% su base mensile e a {NUM}% su base annua \(da {NUM}%', obbligatorio=False)
-			     or cerca(t, rf'variazione congiunturale pari a {NUM}% e una tendenziale (?:pari )?a {NUM}% \(da {NUM}%'))
+			# Se l'inflazione non cambia, al posto di «(da X%» c'è «(come nel mese
+			# precedente)», com'è successo a novembre 2026: allora vale lo stesso numero.
+			prima = rf'\((?:da {NUM}%|come nel mese precedente\))'
+			m = (cerca(t, rf'variazione pari a {NUM}% su base mensile e a {NUM}% su base annua {prima}', obbligatorio=False)
+			     or cerca(t, rf'variazione congiunturale pari a {NUM}% e una tendenziale (?:pari )?a {NUM}% {prima}'))
 			fondo = cerca(t, rf'inflazione di fondo.{{0,200}}?\(da {NUM}% a {NUM}%\)', obbligatorio=False)
 			ipca = cerca(t, rf'\(IPCA\).{{0,250}}?{NUM}% su base annua', obbligatorio=False)
 			# Attenzione: la stessa pagina parla anche dell'inflazione «al netto dei soli
 			# beni energetici». Qui serve la variazione dei prezzi dell'energia, che
 			# l'ISTAT introduce con «prezzi dei beni energetici», a volte con la maiuscola.
-			energia = cerca(t, rf'prezzi dei [Bb]eni energetici \(da {NUM}% a {NUM}%\)', obbligatorio=False)
+			# A novembre 2026 la frase era invece «prezzi degli Energetici (da X% a Y%)».
+			energia = cerca(t, rf'prezzi (?:dei [Bb]eni energetici|degli Energetici) \(da {NUM}% a {NUM}%\)', obbligatorio=False)
 			return {
 				'periodo': f'{mese} {anno}',
 				'provvisorio': provvisorio,
 				'mensile': entro(numero(m.group(1)), -5, 5, 'variazione mensile'),
 				'annua': entro(numero(m.group(2)), -5, 25, 'inflazione annua'),
-				'precedente': entro(numero(m.group(3)), -5, 25, 'inflazione del mese prima'),
+				'precedente': entro(numero(m.group(3) or m.group(2)), -5, 25, 'inflazione del mese prima'),
 				'fondo': numero(fondo.group(2)) if fondo else None,
 				'ipca': numero(ipca.group(1)) if ipca else None,
 				'energia': numero(energia.group(2)) if energia else None,
