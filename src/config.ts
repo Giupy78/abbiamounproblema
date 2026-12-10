@@ -173,6 +173,7 @@ export const ILLUSTRAZIONI = [
 	'fulmine',
 	'graduatoria',
 	'perdita',
+	'acquedotto',
 	'magazzino',
 	'ore',
 	'soglia',

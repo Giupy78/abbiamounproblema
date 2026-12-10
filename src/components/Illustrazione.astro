@@ -1263,6 +1263,39 @@ const CATTEDRE = Array.from({ length: 12 }, (_, i) => ({
 		}
 
 		{
+			nome === 'acquedotto' && (
+				<g>
+					{/* Il tubo dell'acquedotto: entrano 100 litri, 42 escono dalle
+					    crepe lungo la strada (ISTAT, reti comunali, 2022) e 58
+					    arrivano al bicchiere. */}
+					<path class="tratto" d="M76 58h284q24 0 24 24v22" />
+					<path class="tratto" d="M76 82h276q8 0 8 8v14" />
+					<path class="tratto" d="M354 104h36" />
+					<text class="etichetta-anno" x="48" y="75">100</text>
+					{[150, 222, 294].map((x) => (
+						<g>
+							<path class="tratto rosso" d={`M${x - 5} 82l5 6 5-6`} />
+							{[
+								{ y: 98, r: 3.5 },
+								{ y: 111, r: 2.8 },
+								{ y: 122, r: 2 },
+							].map(({ y, r }) => (
+								<circle class="pieno rosso-pieno" cx={x} cy={y} r={r} />
+							))}
+						</g>
+					))}
+					<text class="etichetta-anno rosso-pieno" x="222" y="152">42 persi</text>
+					{[114, 124].map((cy) => (
+						<circle class="pieno" cx="372" cy={cy} r="2.5" />
+					))}
+					<path class="tratto" d="M350 132l5 36h34l5-36" />
+					<path class="pieno" d="M352.5 148l2.5 20h34l2.5-20z" />
+					<text class="etichetta-anno" x="424" y="160">58</text>
+				</g>
+			)
+		}
+
+		{
 			nome === 'perdita' && (
 				<g>
 					{/* Il barattolo dei risparmi con una piccola perdita sul fondo:
